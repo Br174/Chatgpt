@@ -18,7 +18,8 @@ const live={verified:true,repository:repo,ref,head:B,comparedBase:A,comparedHead
 const stalePollicino={...ledger,ref:'lab/old',checkpointId:'old',lastVerifiedHead:C};
 const base={operationId:'op',checkpointId:'cp',approved:true,resume:true,repository:repo,
   phases:[{tasks:[{id:'edit',kind:'write'},{id:'verify',kind:'integration',deps:['edit']}]}]};
-const evidence={ledger,live,pollicino:stalePollicino};
+const verifiedWork={repository:repo,operationId:"op",head:A,decisionId:ledger.decisionId,verified:true};
+const evidence={ledger,live,verifiedWork,pollicino:stalePollicino};
 
 test('a resumed legacy checkpoint cannot redirect work; never repeats completed work',async()=>{
   const seen=[];
@@ -40,7 +41,7 @@ test('wrong ref, unverified ancestry and missing live data never invoke a worker
     [{ledger:{...ledger,repository:'Br174/MusicLab'},live},'RESUME_PROJECT_MISMATCH'],
     [null,'RESUME_EVIDENCE_REQUIRED'],
   ]) {
-    const r=await run({...base,readResumeEvidence:async()=>fixture,worker:async()=>assert.fail('stale write attempted')});
+    const r=await run({...base,readResumeEvidence:async()=>fixture&&({...fixture,verifiedWork}),worker:async()=>assert.fail('stale write attempted')});
     assert.equal(r.reason,reason);
   }
   const r=await run({...base,worker:async()=>assert.fail('missing evidence')});
@@ -49,7 +50,7 @@ test('wrong ref, unverified ancestry and missing live data never invoke a worker
 
 test('branch change after initial verification blocks the first write',async()=>{
   let reads=0;
-  const r=await run({...base,readResumeEvidence:async()=>++reads===1?evidence:{ledger,live:{...live,head:C}},
+  const r=await run({...base,readResumeEvidence:async()=>++reads===1?evidence:{ledger,live:{...live,head:C},verifiedWork},
     worker:async()=>assert.fail('branch moved')});
   assert.equal(r.reason,'RESUME_ANCESTRY_UNVERIFIED');
 });
@@ -100,7 +101,7 @@ test('two actual Git branches: an obsolete ref gets no mutation',async()=>{
   const old=git('rev-parse','lab/old');
   const head=git('rev-parse',ref);
   const isDescendant=()=>git('merge-base',verified,head)===verified;
-  const receipt={ledger:{...ledger,lastVerifiedHead:verified},live:{...live,head,comparedBase:verified,comparedHead:head,relation:isDescendant()?'descendant':'diverged'}};
+  const receipt={ledger:{...ledger,lastVerifiedHead:verified},verifiedWork:{...verifiedWork,head:verified},live:{...live,head,comparedBase:verified,comparedHead:head,relation:isDescendant()?'descendant':'diverged'}};
   const touched=[];
   const result=await run({...base,readResumeEvidence:async()=>receipt,worker:async(t,ctx)=>{
     assert.equal(git('rev-parse',ctx.resume.ref),ctx.resume.expectedHead);
@@ -111,4 +112,25 @@ test('two actual Git branches: an obsolete ref gets no mutation',async()=>{
   assert.equal(git('rev-parse','lab/old'),old);
   assert.equal(git('rev-parse',ref),head);
  }finally{rmSync(folder,{recursive:true,force:true});}
+});
+
+test('agreement between an old ledger and an old branch is not enough',async()=>{
+  const result=await run({...base,
+    readResumeEvidence:async()=>({ledger,live:{...live,head:A},
+      verifiedWork:{...verifiedWork,head:B}}),
+    worker:async()=>assert.fail('stale ledger would permit a stale write')});
+  assert.equal(result.reason,'RESUME_LEDGER_BEHIND_VERIFIED_WORK');
+});
+
+
+test('a same-head checkpoint with a superseded approved decision cannot write',async()=>{
+ const r=await run({...base,readResumeEvidence:async()=>({...evidence,verifiedWork:{...verifiedWork,decisionId:'superseding-approved-choice'}}),
+   worker:async()=>assert.fail('stale approved decision reused')});
+ assert.equal(r.reason,'RESUME_LEDGER_BEHIND_VERIFIED_WORK');
+});
+
+test('missing independent current work evidence blocks resume',async()=>{
+ const r=await run({...base,readResumeEvidence:async()=>({ledger,live}),
+   worker:async()=>assert.fail('unverified current work used')});
+ assert.equal(r.reason,'RESUME_CURRENT_WORK_UNVERIFIED');
 });

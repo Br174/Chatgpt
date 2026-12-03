@@ -110,3 +110,8 @@ When the ref, checkpoint, permission, scope or lineage disagrees, reconcile in
 read-only mode; never fall back to main, a historical LAB or a published artifact tag.
 Before an actual mutation, the existing writer checks its expected HEAD and lock.
 The LAB adapter validates evidence; production hook/provider adoption is not implied.
+
+A resume record and its Git ref may both be old: require a separately verified
+current-work SHA and latest decision ID from the existing authoritative project
+evidence for the same operation before using the checkpoint for writes. An APK
+release alone is not that evidence; do not cross project families or promote artefacts.

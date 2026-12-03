@@ -21,7 +21,7 @@ const repoKey = (s) => nonempty(s) && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(
 
 export function verifyCurrentResumeLab({operationId,checkpointId,repository,evidence}={}) {
  const wait = (reason) => ({decision:"WAIT",reason});
- const {ledger,live} = evidence ?? {};
+ const {ledger,live,verifiedWork} = evidence ?? {};
  if(!ledger || live?.verified!==true) return wait("RESUME_EVIDENCE_REQUIRED");
  const key = repoKey(repository);
  if(!key || repoKey(ledger.repository)!==key || repoKey(live.repository)!==key) return wait("RESUME_PROJECT_MISMATCH");
@@ -30,6 +30,14 @@ export function verifyCurrentResumeLab({operationId,checkpointId,repository,evid
     /^(?:refs\/heads\/)?(?:main|master|production|madre|mother|candidate|candidata|archive)(?:$|\/)/i.test(live.ref)) return wait("RESUME_REF_MISMATCH");
  if(live.conflictingWrite===true) return wait("RESUME_WRITE_LOCKED");
  if(!isOid(ledger.lastVerifiedHead) || !isOid(live.head)) return wait("RESUME_ANCESTRY_UNVERIFIED");
+ // Evidence independent of the cached resume record, from the existing
+ // approved work/decision provenance for this operation. An old registry
+ // record and its equally old Git branch agreeing cannot authorize a write.
+ if(verifiedWork?.verified!==true || repoKey(verifiedWork.repository)!==key ||
+    verifiedWork.operationId!==operationId || !isOid(verifiedWork.head) ||
+    !nonempty(verifiedWork.decisionId)) return wait("RESUME_CURRENT_WORK_UNVERIFIED");
+ if(ledger.lastVerifiedHead!==verifiedWork.head || ledger.decisionId!==verifiedWork.decisionId)
+    return wait("RESUME_LEDGER_BEHIND_VERIFIED_WORK");
  if(live.head!==ledger.lastVerifiedHead && !(live.relation==="descendant" &&
     live.comparedBase===ledger.lastVerifiedHead && live.comparedHead===live.head)) return wait("RESUME_ANCESTRY_UNVERIFIED");
  if(!nonempty(ledger.decisionId) || !nonempty(ledger.nextTaskId) ||
