@@ -11,7 +11,7 @@ CORE RULE
 A MotorLab rollout may be reported COMPLETE only when every required default
 and current active work ref is UPDATED_VERIFIED, based on exact repository/ref/HEAD
 and target release readback. A busy required target remains PENDING_SAFE_BOUNDARY,
-not complete, even if all default branches are verified. Preserve historic release
+not complete, even if all default branches are verified. Record PENDING_SAFE_BOUNDARY with exact repository/ref/reason. Preserve historic release
 receipts; do not count archived, dormant or explicitly non-target refs as current.
 If required target discovery or lock state is unverified, report BLOCKED or
 in progress, never complete.

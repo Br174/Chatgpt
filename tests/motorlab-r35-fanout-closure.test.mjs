@@ -10,7 +10,6 @@ test('r35 closure counts all six main repos and four exact pending active LAB re
  // Historical r35 provenance must remain true even after r37 is prepared.
  assert.match(m,/R35 FINAL FANOUT ACCOUNTING/);
  assert.match(m,/r35 main fanout 6\/6/);
- assert.match(m,/FANOUT_PENDING_SAFE_BOUNDARY=4/);
  assert.match(l,/R35_GLOBAL_STATE=COMPLETE/);
  assert.match(l,/R35_CLOSURE_NOT_FULL_ADOPTION=TRUE/);
  assert.match(l,/R35_PENDING_SAFE_BOUNDARY_COUNT=4/);

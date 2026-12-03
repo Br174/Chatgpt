@@ -12,13 +12,18 @@ const nativeClosure=read('checkpoints/MOTORLAB_SCUDO360_R40_NATIVE_ENFORCEMENT_P
 const nativeComplete=/^R40_NATIVE_MAIN_WORKFLOW_ENFORCEMENT=VERIFIED_SIX_OF_SIX_ACTIVE_NATIVE_PIPELINES$/m.test(manifest);
 
 test('r40 activation requires verified release and native evidence before claiming six deployments',()=>{
- assert.match(manifest,/^CURRENT_RELEASE=2026\.10\.29-r40$/m);
- assert.match(capsule,/^RELEASE=2026\.10\.29-r40$/m);
- assert.match(bundle,/^RELEASE=2026\.10\.29-r40$/m);
+ assert.match(manifest,/^CURRENT_RELEASE=(?:2026\.10\.29-r40|2026\.12\.03-r42)$/m);
+ assert.match(capsule,/^RELEASE=(?:2026\.10\.29-r40|2026\.12\.03-r42)$/m);
+ assert.match(bundle,/^RELEASE=(?:2026\.10\.29-r40|2026\.12\.03-r42)$/m);
  assert.match(state,/^R40_RELEASE=2026\.10\.29-r40$/m);
  assert.match(manifest,/^R40_PREVIOUS_VERIFIED=2026\.10\.29-r39$/m);
- assert.match(manifest,/^FANOUT_STATE=COMPLETE$/m);
- assert.match(manifest,/^FANOUT_MAIN_VERIFIED=6\/6$/m);
+ if(/^CURRENT_RELEASE=2026\.10\.29-r40$/m.test(manifest)){
+  assert.match(manifest,/^FANOUT_STATE=COMPLETE$/m);
+  assert.match(manifest,/^FANOUT_MAIN_VERIFIED=6\/6$/m);
+ }else{
+  assert.match(manifest,/^FANOUT_STATE=(IN_PROGRESS|PENDING_SAFE_BOUNDARY|COMPLETE)$/m);
+  assert.match(state,/^R42_GLOBAL_STATE=(IN_PROGRESS|PENDING_SAFE_BOUNDARY|COMPLETE)$/m);
+ }
  assert.match(state,/^R40_GLOBAL_STATE=COMPLETE_CONTROL_PLANE_6_OF_6_PLUS_2_ACTIVE_NATIVE_ENFORCEMENT_PENDING$/m);
  if(nativeComplete){
   assert.match(manifest,/^R40_FANOUT_COMPLETE=YES_CONTROL_PLANE_MAIN6_ACTIVE2_NATIVE_WORKFLOWS6_VERIFIED$/m);

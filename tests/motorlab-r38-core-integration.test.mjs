@@ -134,3 +134,21 @@ test('missing independent current work evidence blocks resume',async()=>{
    worker:async()=>assert.fail('unverified current work used')});
  assert.equal(r.reason,'RESUME_CURRENT_WORK_UNVERIFIED');
 });
+
+test('the new release changes every pin and cannot claim completion without receipts',()=>{
+ const manifest=read('MOTORLAB_RELEASE_MANIFEST_V1.txt');
+ const current=manifest.match(/^CURRENT_RELEASE=(.+)$/m)?.[1];
+ assert.equal(current,'2026.12.03-r42');
+ assert.equal(read('MOTORLAB_BOOT_CAPSULE_V1.txt').match(/^RELEASE=(.+)$/m)?.[1],current);
+ assert.equal(read('MOTORLAB_SATELLITE_BUNDLE_V1.txt').match(/^RELEASE=(.+)$/m)?.[1],current);
+ assert.equal(read('MOTORLAB_RELEASE_FANOUT_STATE_V1.txt').match(/^R42_RELEASE=(.+)$/m)?.[1],current);
+ const state=read('MOTORLAB_RELEASE_FANOUT_STATE_V1.txt');
+ const rs=manifest.match(/^FANOUT_STATE=(.+)$/m)?.[1];
+ assert.ok(['IN_PROGRESS','PENDING_SAFE_BOUNDARY','COMPLETE'].includes(rs));
+ assert.equal(state.match(/^R42_GLOBAL_STATE=(.+)$/m)?.[1],rs);
+ if(rs==='COMPLETE'){
+  assert.match(manifest,/^R42_PROJECT_CHAT_EXECUTION=VERIFIED$/m);
+  assert.match(manifest,/^FANOUT_MAIN_VERIFIED=6\/6$/m);
+  assert.match(state,/^R42_REQUIRED_ACTIVE_TARGETS_ALL_VERIFIED=yes$/m);
+ }
+});
