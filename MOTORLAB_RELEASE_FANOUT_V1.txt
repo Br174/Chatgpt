@@ -8,9 +8,13 @@ PURPOSE
 Make MotorLab release propagation part of the release transaction itself so registered projects cannot silently remain on an obsolete satellite while central MotorLab advances.
 
 CORE RULE
-A MotorLab release is not operationally COMPLETE until every registered project target is either:
-- UPDATED_VERIFIED to the new release at a safe boundary; or
-- PENDING_SAFE_BOUNDARY with exact repository/ref/reason recorded for automatic adoption at the next safe boundary.
+A MotorLab rollout may be reported COMPLETE only when every required default
+and current active work ref is UPDATED_VERIFIED, based on exact repository/ref/HEAD
+and target release readback. A busy required target remains PENDING_SAFE_BOUNDARY,
+not complete, even if all default branches are verified. Record PENDING_SAFE_BOUNDARY with exact repository/ref/reason. Preserve historic release
+receipts; do not count archived, dormant or explicitly non-target refs as current.
+If required target discovery or lock state is unverified, report BLOCKED or
+in progress, never complete.
 
 TARGETS
 
@@ -54,7 +58,12 @@ RELEASE TRANSACTION
 4. For each safe target, synchronize MotorLab control-plane payload and verify release markers.
 5. For each busy target, write PENDING_SAFE_BOUNDARY into central/project continuity state; do not force a mid-operation switch.
 6. Verify all safe targets and exact release ids.
-7. Only then set FANOUT_STATE=COMPLETE and declare the MotorLab release globally adopted.
+7. Report verified default and active refs separately. Keep every busy required
+   target pending, and re-evaluate it at the next existing authorized safe-boundary
+   cycle. An unlocked outdated target is READY; only actual readback can verify it.
+8. Set FANOUT_STATE=COMPLETE only when no required target remains unverified.
+   The LAB validator in templates/execution/motorlab-release-fanout-lab.mjs checks
+   readiness/receipts; it does not dispatch, sync projects, or wake an inactive host.
 
 NO SECOND SCHEDULER
 Release Fanout is release coordination, not a runtime scheduler. Velocity remains the sole runtime scheduler.
