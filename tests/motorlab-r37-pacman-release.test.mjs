@@ -12,11 +12,12 @@ const registry=read('MOTORLAB_PROJECT_INTEGRATION_REGISTRY_V1.txt');
 const ledger=read('MOTORLAB_RELEASE_FANOUT_STATE_V1.txt');
 const sync=read('MOTORLAB_SATELLITE_SYNC_V1.txt');
 
-test('r37 historic fanout stays evidenced while newer r40 central identity is coherent',()=>{
- assert.match(manifest,/^CURRENT_RELEASE=2026\.10\.29-r40$/m);
- assert.match(capsule,/^RELEASE=2026\.10\.29-r40$/m);
- assert.match(bundle,/^RELEASE=2026\.10\.29-r40$/m);
- assert.match(registry,/CURRENT CENTRAL RELEASE\nRelease: 2026\.10\.29-r40/);
+test('r37 historic fanout stays evidenced while current central identity is coherent',()=>{
+ const release=manifest.match(/^CURRENT_RELEASE=(\d{4}\.\d{2}\.\d{2}-r\d+)$/m)?.[1];
+ assert.ok(release);
+ assert.ok(capsule.split('\n').includes('RELEASE='+release));
+ assert.ok(bundle.split('\n').includes('RELEASE='+release));
+ assert.ok(registry.includes('CURRENT CENTRAL RELEASE\nRelease: '+release));
  assert(Buffer.byteLength(capsule,'utf8')<4000,'Capsule exceeds 4000 UTF-8 bytes');
 });
 test('r37 policy is same existing AutoSetup and follows boot/reentry without a second engine',()=>{

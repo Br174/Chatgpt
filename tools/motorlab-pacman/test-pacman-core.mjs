@@ -89,7 +89,9 @@ test('boot capsule and manifest point to canonical owner + callers',()=>{
 });
 test('r37 release remains awaiting verified fanout and cannot fabricate host memory',()=>{
  assert.match(manifest,/R38_RELEASE=2026\.10\.22-r38/);
- assert.match(manifest,/CURRENT_RELEASE=2026\.10\.29-r40/);
+ const release=manifest.match(/^CURRENT_RELEASE=(\d{4}\.\d{2}\.\d{2}-r\d+)$/m)?.[1];
+ assert.ok(release);
+ assert.ok(capsule.split('\n').includes('RELEASE='+release));
  assert.match(manifest,/PACMAN_RELEASE_ACTIVATION=VERIFIED_CORE_AND_SIX_ACTIVE_MAINS/);
  assert.match(canonical,/not a claim to have modified ChatGPT's personal Memory/);
  assert.match(canonical,/an isolated LAB policy candidate/);
