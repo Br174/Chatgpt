@@ -98,3 +98,21 @@ test('r31 does not switch release while an explicit in-flight job lock is record
   assert.match(prompt.additionalContext, /PIN_REUSED_UPGRADE_PENDING/);
   assert.doesNotMatch(prompt.additionalContext, /SESSION_RELEASE_PIN=2026\.10\.09-r32/);
 });
+
+test('re-entry marks the local checkout as a hint and requires remote proof even for a pinned session', async () => {
+  const temp=await mkdtemp(join(tmpdir(),'motorlab-reentry-proof-'));
+  const pins=join(temp,'pins');
+  await mkdir(join(temp,'.motorlab'),{recursive:true});
+  await mkdir(join(temp,'.codex','hooks'),{recursive:true});
+  await copyFile(join(repo,'templates/codex/motorlab/motorlab_boot.py'),join(temp,'.codex','hooks','motorlab_boot.py'));
+  const release='2026.10.29-r40';
+  await writeFile(join(temp,'.motorlab','MOTORLAB_BOOT_CAPSULE.txt'),await capsuleFor(release));
+  await writeFile(join(temp,'.motorlab','MOTORLAB_LOCAL_CORE.txt'),await coreFor(release));
+  await writeFile(join(temp,'.motorlab','MOTORLAB_SYNC_STATE.txt'),`LOCAL_RELEASE=${release}\nSTATE=VERIFIED\n`);
+  await writeFile(join(temp,'MOTORLAB_PROJECT_HOOK.txt'),'PROJECT_NAME=StudyBook\n');
+  runEvent(temp,pins,'SessionStart','startup');
+  const {additionalContext:context}=runEvent(temp,pins,'UserPromptSubmit','prompt');
+  assert.match(context,/SESSION_RELEASE_PIN_MODE=PIN_REUSED/);
+  assert.match(context,/RESUME_WRITE_GATE=.*exact GitHub ref\/HEAD/);
+  assert.match(context,/LOCAL_HEAD_HINT=UNVERIFIED/);
+});

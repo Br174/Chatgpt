@@ -190,3 +190,14 @@ Established: 2026-09-30
 Revision 1.1: r11 adds mandatory root-cause handling for missed write-through and live-event classification so control-plane activity cannot masquerade as application lifecycle progress.
 
 Revision 1.2: r20 integrates precomputed Pollicino RESUME_READY as the fast cross-chat operational view while preserving Project Continuity/live authority precedence.
+
+LAB VALIDATION — AUTHORITATIVE RESUME FIELDS
+Extend the existing continuity record only: project/repository, active work ref and
+last verified work SHA, operation/checkpoint IDs, latest approved decision ID,
+completed material task IDs, and exact next task ID. Keep last delivered artifact and
+local CORE release as separate fields. Existing checkpoints/history preserve older
+decisions; do not make those superseded decisions active or add a new ledger.
+Use Pollicino only as a resume hint. Read current authority and exact live ref proof
+before dispatch; if the stored plan is stale, rebuild the remaining plan from the
+ledger before writes, without replaying completed tasks. Do not copy private
+conversation history or credentials into the continuity record.
